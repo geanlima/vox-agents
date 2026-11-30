@@ -12,10 +12,10 @@
 | Campo | Valor |
 |---|---|
 | Sprint atual | **01 — Fundação e análise técnica** |
-| Fase atual | **E — Ferramentas de leitura e path jail: concluída** |
-| Próxima fase | **F — Agente Arthur e ciclo de execução** (aguardando aprovação) |
+| Fase atual | **F — Agente Arthur e ciclo de execução: concluída** |
+| Próxima fase | **G — Consolidação e demonstração** (aguardando aprovação) |
 | Build | Limpo: 0 erros, 0 avisos, com `TreatWarningsAsErrors` |
-| Testes | **290**: 289 passando (222 unitários, 67 de integração), 1 ignorado, 0 falhas |
+| Testes | **310**: 309 passando (222 unitários, 87 de integração), 1 ignorado, 0 falhas |
 | Banco | PostgreSQL 18.7 em container, pgvector 0.8.7, **16 tabelas**, 2 migrations |
 | Provedor de IA | **Anthropic Claude** — SDK oficial 13.14.0, adaptador implementado. **Chave não configurada** (I-09) |
 | Versionamento | **Nenhum repositório Git inicializado.** Nada foi commitado. |
@@ -172,15 +172,66 @@ Isso prova as **ferramentas**: o parser reconhece o formato, o jail contém, o b
 
 ---
 
+## Fase F — Agente Arthur e ciclo de execução (concluída)
+
+| # | Critério | Estado |
+|---|---|---|
+| 1 | Arthur cadastrado com persona, instruções e permissões a partir de `agents/arthur/` | **Atendido** — carregado de `definition.json`, sem classe específica (ADR-020) |
+| 2 | Ciclo completo: objetivo → contexto → plano → ferramentas → análise → registro → entrega | **Atendido** |
+| 3 | A análise cita arquivos e objetos que existem de fato, com cada leitura rastreável | **Atendido como mecanismo; não demonstrado contra legado real** — ver ressalva |
+| 4 | Estimativa persistida em intervalos | **Atendido** |
+| 5 | Demanda termina em `AwaitingApproval`, nunca em `Completed` | **Atendido** |
+| 6 | `GET /api/demands/{id}/analysis` com passos e custo | **Atendido** |
+| 7 | **Retomada comprovada**: matar no meio e continuar do checkpoint sem repetir chamadas | **Atendido** |
+| 8 | Cancelamento interrompe a execução | **Atendido** — na iteração seguinte ao pedido |
+| 9 | Timeout e limite de iterações comprovados | **Atendido** |
+| 10 | **Zero bytes escritos no projeto analisado** | **Atendido** — hash recursivo antes e depois |
+
+### O que foi construído
+
+**Motor** (`VoxAgents.AgentEngine`): laço determinístico com sete etapas por iteração, nenhuma opcional. Checkpoint serializado no banco após cada iteração completa, com o histórico da conversa — é o que torna a retomada possível sem repetir chamadas já pagas.
+
+**Prompt**: persona primeiro, regras da plataforma depois, e todo conteúdo de terceiro envelopado com identificador aleatório por execução (ADR-039).
+
+**Validação da análise**: cada arquivo citado é resolvido pelo path jail e verificado no disco (ADR-040).
+
+**Arthur**: `agents/arthur/definition.json` + `instructions.md` + `persona.md`. Quatro permissões, **todas de leitura**.
+
+**Fila do Worker**: `FOR UPDATE SKIP LOCKED` com ordenação semântica de prioridade e aquisição em transação curta (ADR-042). Concorrência 2.
+
+**API**: `POST /api/demands/{id}/execution`, `GET /api/demands/{id}/analysis`, `GET /api/demands/{id}/usage`, `POST /api/agents/from-definition`.
+
+### Quatro bugs que os testes pegaram
+
+1. **A retomada era impossível.** `Start()` recusava `Running`, que é exatamente o estado em que uma queda deixa a execução (ADR-037).
+2. **O cancelamento nunca era visto.** A verificação relia a entidade pelo repositório e recebia a instância do próprio rastreador, cega a um cancelamento gravado por outra unidade de trabalho — ou seja, pela API (ADR-038).
+3. **A fila ordenaria errado.** `priority` é texto; `ORDER BY priority DESC` colocaria `Medium` antes de `Critical` (ADR-042).
+4. **Um teste não era repetível.** O nome de Arthur vem do arquivo e é fixo, e `ux_agent_name` é único — corretamente. O teste passou a limpar antes, em vez de relaxar a asserção.
+
+### Decisões
+
+**ADR-037** retomada de `Running` · **ADR-038** cancelamento fora do rastreador · **ADR-039** envelope com identificador por execução · **ADR-040** análise verificada contra o disco · **ADR-041** três mecanismos contra laço · **ADR-042** prioridade semântica na fila.
+
+### Ressalva do critério 3, e o que ela significa
+
+O **mecanismo** está verificado: uma análise citando arquivo inexistente é recusada e a demanda vai para `Blocked`; citando arquivo fora do workspace, idem; concluindo sem nenhuma ferramenta, idem. Há teste para os três.
+
+O que **não** foi demonstrado é o ciclo contra um provedor de IA real e contra uma base PowerBuilder real. Todos os 15 testes do motor usam provedor roteirizado e um workspace com fontes escritos à mão. Isso é deliberado para os testes — determinismo e custo zero — mas significa que **a Sprint 01 ainda não foi demonstrada de ponta a ponta**:
+
+- **I-09** (chave da Anthropic não configurada): nenhuma chamada real ao modelo aconteceu em nenhum momento do projeto.
+- **I-05a** (sem fontes PowerBuilder exportados): a análise nunca enfrentou a variedade de uma base de vinte anos.
+
+Os dois são do gestor, e os dois são pré-requisito da Fase G.
+
+---
+
 ## Pendente
 
-### Fase F (próxima)
+### Fase G (próxima)
 
-Persona de Arthur em `agents/arthur/`, ciclo de execução no `AgentEngine` com checkpoints, retomada, cancelamento e timeout. Análise técnica e estimativa em intervalos, persistidas. Demanda terminando em `AwaitingApproval`. Verificação por hash de que nenhum byte do projeto analisado mudou.
+Os 13 critérios de aceite da Sprint 01 demonstrados **em sequência, contra o provedor real e uma base PowerBuilder real**, com evidência registrada. Documentação completa, suíte verde, pendências e dívidas listadas.
 
-### Fase G
-
-Consolidação: os 13 critérios de aceite da Sprint 01 demonstrados em sequência, documentação completa, suíte verde.
+**A Fase G é a única que não pode ser feita sem os dois impedimentos resolvidos.** Até aqui foi possível construir e testar com dublês; demonstrar, não.
 
 ### Documentação ainda não criada
 
@@ -212,7 +263,7 @@ Resolvidos: I-01, I-02, I-07, I-08 (Fase B).
 ```
 dotnet build                                            → 0 Aviso(s), 0 Erro(s)
 dotnet test --project tests/VoxAgents.UnitTests          → total 222, falhou 0
-dotnet test --project tests/VoxAgents.IntegrationTests   → total  68, falhou 0, ignorado 1
+dotnet test --project tests/VoxAgents.IntegrationTests   → total  88, falhou 0, ignorado 1
   (sem VOXAGENTS_TEST_CONNECTION)                        → reportados como ignorados
 ```
 
@@ -243,7 +294,7 @@ Detalhes em [DECISIONS.md](DECISIONS.md), que tem 26 ADRs.
 
 ## Próxima atividade
 
-**Aguardando aprovação para iniciar a Fase F.** O plano e os critérios de aceite estão em [sprints/SPRINT_01.md](sprints/SPRINT_01.md). A Fase F depende de **dois** impedimentos, e agora os dois bloqueiam de verdade:
+**Aguardando aprovação para iniciar a Fase G.** O plano e os critérios de aceite estão em [sprints/SPRINT_01.md](sprints/SPRINT_01.md). A Fase F depende de **dois** impedimentos, e agora os dois bloqueiam de verdade:
 
 - **I-09** (chave da Anthropic): o ciclo de execução de Arthur faz chamadas reais ao modelo. Sem a chave, a Fase F não pode ser demonstrada, apenas testada com provedor falso.
 - **I-05a** (fontes PowerBuilder exportados): a análise precisa citar arquivos e objetos que existem de fato. Sem fontes reais, o critério 3 da Fase F não é verificável.

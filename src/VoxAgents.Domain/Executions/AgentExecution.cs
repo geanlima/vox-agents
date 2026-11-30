@@ -141,9 +141,20 @@ public sealed class AgentExecution
         };
     }
 
+    /// <summary>
+    /// Inicia ou retoma a execução.
+    ///
+    /// <see cref="ExecutionStatus.Running"/> é aceito de propósito: um processo
+    /// derrubado no meio da execução deixa o registro exatamente nesse estado, e
+    /// retomar dele é o caminho normal, não exceção. Recusar aqui faria a
+    /// retomada após queda — a invariante 2 da arquitetura — ser impossível.
+    ///
+    /// Estados terminais continuam recusados: execução concluída, cancelada ou
+    /// falha não se reabre.
+    /// </summary>
     public void Start(DateTimeOffset at)
     {
-        if (Status is not (ExecutionStatus.Pending or ExecutionStatus.Paused))
+        if (Status is not (ExecutionStatus.Pending or ExecutionStatus.Paused or ExecutionStatus.Running))
         {
             throw new InvalidExecutionStateException(Status, ExecutionStatus.Running);
         }

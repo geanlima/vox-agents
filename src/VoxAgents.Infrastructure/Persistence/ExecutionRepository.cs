@@ -30,6 +30,19 @@ internal sealed class AgentExecutionRepository(VoxAgentsDbContext dbContext)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    /// <summary>
+    /// Projeção de uma coluna, sem rastreamento: é o que garante que o valor vem
+    /// do banco e não do cache desta unidade de trabalho.
+    /// </summary>
+    public async Task<bool> IsCancellationRequestedAsync(
+        Guid executionId, CancellationToken cancellationToken = default) =>
+        await dbContext.AgentExecutions
+            .AsNoTracking()
+            .Where(e => e.Id == executionId)
+            .Select(e => e.CancellationRequestedAt)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false) is not null;
+
     public void Add(AgentExecution execution)
     {
         ArgumentNullException.ThrowIfNull(execution);

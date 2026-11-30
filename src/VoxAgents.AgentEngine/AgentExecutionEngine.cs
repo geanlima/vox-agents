@@ -138,10 +138,12 @@ public sealed class AgentExecutionEngine(
             cancellationToken.ThrowIfCancellationRequested();
 
             // 1. Cancelamento pedido pela plataforma.
-            var fresh = await executions.FindByIdAsync(executionId, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (fresh?.CancellationRequestedAt is not null)
+            //
+            // A consulta ignora o rastreador: recarregar a entidade devolveria a
+            // instância desta unidade de trabalho, que não vê um cancelamento
+            // gravado por outra — e o pedido passaria em branco.
+            if (await executions.IsCancellationRequestedAsync(executionId, cancellationToken)
+                    .ConfigureAwait(false))
             {
                 return await FinishAsync(
                     execution, demand, agent, checkpoint, ExecutionStatus.Cancelled,

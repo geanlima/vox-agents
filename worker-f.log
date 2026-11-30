@@ -1,0 +1,6 @@
+Usando as configurações de inicialização de src\VoxAgents.Worker\Properties\launchSettings.json...
+Compilando...
+[15:23:34 INF] Application started. Press Ctrl+C to shut down.
+[15:23:34 INF] Host de execução iniciado. Worker: SXNB0268/27592. Concorrência: 2.
+[15:23:34 INF] Hosting environment: Development
+[15:23:34 INF] Content root path: C:\GSL\VoxAgents\src\VoxAgents.Worker

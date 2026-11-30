@@ -16,6 +16,18 @@ public interface IAgentExecutionRepository
     Task<IReadOnlyList<AgentExecution>> ListResumableAsync(
         DateTimeOffset staleSince, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// True se o cancelamento desta execução foi pedido.
+    ///
+    /// Consulta que IGNORA o rastreador de mudanças de propósito. Carregar a
+    /// entidade devolveria a instância já rastreada por esta unidade de trabalho,
+    /// que não enxerga um cancelamento gravado por outra — e o motor nunca
+    /// perceberia o pedido. É por isso que existe um método próprio em vez de
+    /// reler a entidade.
+    /// </summary>
+    Task<bool> IsCancellationRequestedAsync(
+        Guid executionId, CancellationToken cancellationToken = default);
+
     void Add(AgentExecution execution);
 }
 

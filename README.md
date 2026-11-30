@@ -114,6 +114,9 @@ repositorio: fonte de cliente nunca e versionada aqui.
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Sprints e escopo. |
 | [AGENTS.md](AGENTS.md) | Instrucoes para assistentes de IA que trabalham neste repositorio. |
 | [CLAUDE.md](CLAUDE.md) | Instrucoes permanentes para sessoes do Claude Code. |
+| [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) | Estrategia de testes e o que esta coberto. |
+| [docs/COST_MANAGEMENT.md](docs/COST_MANAGEMENT.md) | Precos, orcamento e controle de custo. |
+| [docs/agents/ARTHUR.md](docs/agents/ARTHUR.md) | O primeiro agente operacional. |
 
 ## Licenca
 

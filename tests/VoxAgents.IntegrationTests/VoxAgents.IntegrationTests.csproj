@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\VoxAgents.Api\VoxAgents.Api.csproj" />
     <ProjectReference Include="..\..\src\VoxAgents.Infrastructure\VoxAgents.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\VoxAgents.AgentEngine\VoxAgents.AgentEngine.csproj" />
   </ItemGroup>
 
   <ItemGroup>

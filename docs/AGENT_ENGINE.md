@@ -1,7 +1,8 @@
 # Motor de agentes
 
-> **Estado:** projetado. Implementação na Fase F da Sprint 01. Este documento é o
-> contrato que a implementação deve cumprir.
+> **Estado:** implementado na Fase F da Sprint 01 (`VoxAgents.AgentEngine.AgentExecutionEngine`).
+>
+> Comunicação entre agentes e execução paralela coordenada entram na Sprint 04. O que está marcado abaixo como de sprint futura continua sendo contrato, não código.
 
 O motor é independente da interface gráfica (`VoxAgents.AgentEngine` não referencia
 `VoxAgents.Api` nem ASP.NET Core — verificado por teste de arquitetura).
@@ -58,6 +59,7 @@ Cada passo gera um `AgentExecutionStep` com número de sequência, tipo
 | Tentativas por ferramenta | 2 | laço de ferramenta |
 | Ciclos de retrabalho automáticos | 3 | fluxo da demanda |
 | Execuções concorrentes no Worker | 2 | host (RAM de 15,7 GB) |
+| Repetições idênticas de ferramenta | 3 | detecção de laço (ADR-041) |
 
 O gate de orçamento verifica **antes** de chamar o modelo (ADR-013). Controle de
 custo reativo não é controle: é relatório.
@@ -84,16 +86,23 @@ O estado vive no banco, não na memória. Em caso de queda do processo:
    são repetidas — isso é dinheiro.
 4. A execução continua do último checkpoint.
 
-Critério de aceite da Fase F: matar o Worker no meio de uma análise e reiniciá-lo; a
-execução continua sem repetir chamadas já concluídas.
+**Verificado na Fase F.** O teste derruba a execução na terceira chamada ao modelo, confirma que o checkpoint no banco tem duas chamadas de ferramenta registradas, retoma e verifica que as duas **não** foram repetidas — cada uma já foi paga — e que o histórico foi reenviado em vez de a conversa recomeçar.
+
+Dois bugs apareceram aí, e os dois eram de desenho:
+
+1. `AgentExecution.Start()` recusava `Running`, que é exatamente o estado em que uma queda deixa a execução. A retomada era impossível (ADR-037).
+2. A verificação de cancelamento relia a entidade pelo repositório e recebia a instância do próprio rastreador de mudanças, cega a um cancelamento gravado pela API. O cancelamento nunca era visto (ADR-038).
 
 ---
 
 ## Cancelamento e pausa
 
-Cancelamento usa `CancellationToken` propagado por todo o caminho, incluindo
-chamadas HTTP ao provedor de IA e execução de processos. Critério de aceite: até 10
-segundos entre o pedido e a parada efetiva.
+Cancelamento tem dois caminhos, e os dois importam:
+
+- **`CancellationToken` propagado** por todo o caminho, incluindo a chamada ao provedor e a execução de ferramenta. Serve para a parada do processo.
+- **Pedido gravado no banco** (`cancellation_requested_at`), verificado no topo de cada iteração por uma consulta que ignora o rastreador de mudanças (ADR-038). Serve para o gestor parar uma execução que está gastando dinheiro.
+
+A parada acontece na iteração seguinte ao pedido, não no meio de uma chamada em curso: abortar uma chamada já enviada ao provedor não devolve o que ela custou, e perder o registro dela falsearia o custo da demanda.
 
 Pausa grava checkpoint e libera o slot de concorrência.
 

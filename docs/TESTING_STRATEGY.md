@@ -14,10 +14,10 @@ obrigatória 10, e é o requisito que molda esta estratégia inteira.
 ```
 dotnet build                                            → 0 avisos, 0 erros
 dotnet test --project tests/VoxAgents.UnitTests          → 222 testes
-dotnet test --project tests/VoxAgents.IntegrationTests   →  68 testes
+dotnet test --project tests/VoxAgents.IntegrationTests   →  88 testes
 ```
 
-**290 testes.** Dos 68 de integração, 1 é reportado como **ignorado** — o smoke
+**310 testes.** Dos 88 de integração, 1 é reportado como **ignorado** — o smoke
 test que faz chamada real ao provedor de IA, sem chave configurada.
 
 ---
@@ -72,7 +72,7 @@ Sem a variável `VOXAGENTS_TEST_CONNECTION`, todo teste que precisa do banco é
 reportado como **ignorado**, com a mensagem dizendo o que configurar:
 
 ```
-(sem VOXAGENTS_TEST_CONNECTION) → total 68, ignorados 42, aprovados 26, falhou 0
+(sem VOXAGENTS_TEST_CONNECTION) → total 88, ignorados 62, aprovados 26, falhou 0
 ```
 
 Os 26 que rodam não tocam o banco: tabela de preços, validação de opções do
@@ -173,11 +173,11 @@ Ordem da especificação, com o estado atual:
 | 6 | Isolamento de workspaces | Sprint 02 |
 | 7 | Persistência | coberto |
 | 8 | Comunicação entre agentes | Sprint 04 |
-| 9 | Controle de concorrência | Fase F |
+| 9 | Controle de concorrência | parcial — fila com SKIP LOCKED coberta; coordenação entre instâncias na Sprint 04 |
 | 10 | Controle de orçamento | coberto |
 | 11 | Aprovações | coberto |
-| 12 | Cancelamento | Fase F |
-| 13 | Recuperação de falhas | Fase F |
+| 12 | Cancelamento | coberto — pedido gravado por outra unidade de trabalho é visto (ADR-038) |
+| 13 | Recuperação de falhas | coberto — retomada do checkpoint sem repetir chamadas (ADR-037) |
 
 ---
 

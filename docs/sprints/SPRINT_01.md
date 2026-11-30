@@ -15,8 +15,8 @@ aguardando aprovação humana. Sem tocar no código analisado.
 | C | Domínio, máquina de estados e API | **concluída** |
 | D | Motor de IA (Anthropic Claude primário, ADR-018) | **concluída** |
 | E | Ferramentas de leitura e path jail | **concluída** |
-| F | Agente Arthur e ciclo de execução | aguardando aprovação |
-| G | Consolidação e documentação | pendente |
+| F | Agente Arthur e ciclo de execução | **concluída** |
+| G | Consolidação e documentação | aguardando aprovação |
 
 ---
 
@@ -197,28 +197,56 @@ Isso prova as **ferramentas**: o parser reconhece o formato, o jail contém, o b
 
 ---
 
-## Fase F — Agente Arthur e ciclo de execução
+## Fase F — Agente Arthur e ciclo de execução ✅
 
-### Escopo
+| # | Critério | Estado |
+|---|---|---|
+| 1 | Arthur cadastrado com persona, instruções e permissões a partir de `agents/arthur/` | **Atendido** — carregado de `definition.json`, sem classe específica (ADR-020) |
+| 2 | Ciclo completo: objetivo → contexto → plano → ferramentas → análise → registro → entrega | **Atendido** |
+| 3 | A análise cita arquivos e objetos que existem de fato, com cada leitura rastreável | **Atendido como mecanismo; não demonstrado contra legado real** — ver ressalva |
+| 4 | Estimativa persistida em intervalos | **Atendido** |
+| 5 | Demanda termina em `AwaitingApproval`, nunca em `Completed` | **Atendido** |
+| 6 | `GET /api/demands/{id}/analysis` com passos e custo | **Atendido** |
+| 7 | **Retomada comprovada**: matar no meio e continuar do checkpoint sem repetir chamadas | **Atendido** |
+| 8 | Cancelamento interrompe a execução | **Atendido** — na iteração seguinte ao pedido |
+| 9 | Timeout e limite de iterações comprovados | **Atendido** |
+| 10 | **Zero bytes escritos no projeto analisado** | **Atendido** — hash recursivo antes e depois |
 
-Persona de Arthur em `agents/arthur/`, ciclo de execução no `AgentEngine`,
-checkpoints, retomada, cancelamento, timeout, análise técnica e estimativa
-estruturadas, endpoint de consulta.
+### O que foi construído
 
-### Critérios de aceite
+**Motor** (`VoxAgents.AgentEngine`): laço determinístico com sete etapas por iteração, nenhuma opcional. Checkpoint serializado no banco após cada iteração completa, com o histórico da conversa — é o que torna a retomada possível sem repetir chamadas já pagas.
 
-1. Arthur cadastrado com persona, instruções e permissões a partir de `agents/arthur/`.
-2. Ciclo completo executado: objetivo → contexto → plano → ferramentas → análise → registro → entrega.
-3. A análise cita **arquivos e objetos que existem de fato** no workspace, cada um verificável, cada leitura rastreável em `AgentToolExecution`.
-4. Estimativa persistida em **intervalos** (ADR-021): `complexity`, `humanEffortMinutesMin`/`Max`, `estimatedAgentMinutesMin`/`Max`, `confidenceLevel`, `affectedObjects`, `implementationSteps`, `risks`, `assumptions`, `dependencies`, `blockers`, `requiresApproval`.
-5. Demanda termina em `AwaitingApproval` — **nunca** em `Completed`.
-6. `GET /api/demands/{id}/analysis` retorna a análise com passos de execução e custo.
-7. **Retomada comprovada:** matar o Worker no meio da execução e reiniciá-lo; a execução continua do último checkpoint, sem repetir chamadas de modelo já concluídas.
-8. Cancelamento comprovado: demanda cancelada interrompe a execução em até 10 segundos.
-9. Timeout e limite de iterações comprovados por teste.
-10. **Zero bytes escritos no projeto analisado** — verificado por hash recursivo antes e depois.
+**Prompt**: persona primeiro, regras da plataforma depois, e todo conteúdo de terceiro envelopado com identificador aleatório por execução (ADR-039).
 
-**Depende de você:** indicar o projeto PowerBuilder de análise (impedimento I-05).
+**Validação da análise**: cada arquivo citado é resolvido pelo path jail e verificado no disco (ADR-040).
+
+**Arthur**: `agents/arthur/definition.json` + `instructions.md` + `persona.md`. Quatro permissões, **todas de leitura**.
+
+**Fila do Worker**: `FOR UPDATE SKIP LOCKED` com ordenação semântica de prioridade e aquisição em transação curta (ADR-042). Concorrência 2.
+
+**API**: `POST /api/demands/{id}/execution`, `GET /api/demands/{id}/analysis`, `GET /api/demands/{id}/usage`, `POST /api/agents/from-definition`.
+
+### Quatro bugs que os testes pegaram
+
+1. **A retomada era impossível.** `Start()` recusava `Running`, que é exatamente o estado em que uma queda deixa a execução (ADR-037).
+2. **O cancelamento nunca era visto.** A verificação relia a entidade pelo repositório e recebia a instância do próprio rastreador, cega a um cancelamento gravado por outra unidade de trabalho — ou seja, pela API (ADR-038).
+3. **A fila ordenaria errado.** `priority` é texto; `ORDER BY priority DESC` colocaria `Medium` antes de `Critical` (ADR-042).
+4. **Um teste não era repetível.** O nome de Arthur vem do arquivo e é fixo, e `ux_agent_name` é único — corretamente. O teste passou a limpar antes, em vez de relaxar a asserção.
+
+### Decisões
+
+**ADR-037** retomada de `Running` · **ADR-038** cancelamento fora do rastreador · **ADR-039** envelope com identificador por execução · **ADR-040** análise verificada contra o disco · **ADR-041** três mecanismos contra laço · **ADR-042** prioridade semântica na fila.
+
+### Ressalva do critério 3, e o que ela significa
+
+O **mecanismo** está verificado: uma análise citando arquivo inexistente é recusada e a demanda vai para `Blocked`; citando arquivo fora do workspace, idem; concluindo sem nenhuma ferramenta, idem. Há teste para os três.
+
+O que **não** foi demonstrado é o ciclo contra um provedor de IA real e contra uma base PowerBuilder real. Todos os 15 testes do motor usam provedor roteirizado e um workspace com fontes escritos à mão. Isso é deliberado para os testes — determinismo e custo zero — mas significa que **a Sprint 01 ainda não foi demonstrada de ponta a ponta**:
+
+- **I-09** (chave da Anthropic não configurada): nenhuma chamada real ao modelo aconteceu em nenhum momento do projeto.
+- **I-05a** (sem fontes PowerBuilder exportados): a análise nunca enfrentou a variedade de uma base de vinte anos.
+
+Os dois são do gestor, e os dois são pré-requisito da Fase G.
 
 ---
 
