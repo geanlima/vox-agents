@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- TargetFramework, Nullable e analisadores vem de Directory.Build.props. -->
+  <!-- Versoes de pacote vem de Directory.Packages.props (ADR: CPM). -->
+  <PropertyGroup>
+    <UserSecretsId>voxagents-api-6f1c0d2a-8b4e-4d31-9f7a-2c5e8a13b704</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <!--
+      As ferramentas do EF Core exigem o pacote Design no projeto de inicializacao.
+      PrivateAssets=all mantem a dependencia fora do runtime publicado.
+    -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Sinks.Console" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VoxAgents.Application\VoxAgents.Application.csproj" />
+    <ProjectReference Include="..\VoxAgents.Infrastructure\VoxAgents.Infrastructure.csproj" />
+    <ProjectReference Include="..\VoxAgents.AgentEngine\VoxAgents.AgentEngine.csproj" />
+    <ProjectReference Include="..\VoxAgents.Tools.FileSystem\VoxAgents.Tools.FileSystem.csproj" />
+    <ProjectReference Include="..\VoxAgents.Tools.PowerBuilder\VoxAgents.Tools.PowerBuilder.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VoxAgents.IntegrationTests" />
+  </ItemGroup>
+
+</Project>

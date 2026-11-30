@@ -1,0 +1,13 @@
+@host = http://localhost:5194
+
+### Liveness: o processo responde
+GET {{host}}/health/live
+
+### Readiness: apto a receber trafego (inclui banco)
+GET {{host}}/health/ready
+
+### Estado completo
+GET {{host}}/health
+
+### Diagnostico de banco: versao, pgvector e migrations
+GET {{host}}/api/diagnostics/database

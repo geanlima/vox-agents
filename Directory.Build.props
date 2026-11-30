@@ -1,0 +1,47 @@
+<Project>
+
+  <!--
+    VoxAgents - configuracao comum a todos os projetos.
+    ADR-001: .NET 10 LTS. Nao migrar para .NET 11 sem decisao registrada em docs/DECISIONS.md.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+
+    <!-- Qualidade: aviso nao vira divida tecnica silenciosa. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors></WarningsNotAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <!-- Metadados -->
+    <Product>VoxAgents</Product>
+    <Company>VoxAgents</Company>
+    <Authors>VoxAgents</Authors>
+    <NeutralLanguage>pt-BR</NeutralLanguage>
+
+    <!-- Determinismo de build -->
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <!-- Projetos de teste: xUnit v3 exige host executavel. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+
+    <!--
+      CA1707 proibe sublinhado em nome de membro. Em teste, o padrao
+      Metodo_Cenario_Resultado e o que torna a saida de falha legivel, e vale mais
+      que a convencao de nomenclatura de API publica. Suprimido apenas aqui.
+      CA1515 (tipo publico em assembly nao publicado) nao se aplica a teste.
+    -->
+    <NoWarn>$(NoWarn);CA1707;CA1515</NoWarn>
+  </PropertyGroup>
+
+</Project>

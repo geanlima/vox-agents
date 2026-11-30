@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\VoxAgents.Domain\VoxAgents.Domain.csproj" />
+    <ProjectReference Include="..\..\src\VoxAgents.Application\VoxAgents.Application.csproj" />
+    <ProjectReference Include="..\..\src\VoxAgents.AgentEngine\VoxAgents.AgentEngine.csproj" />
+    <ProjectReference Include="..\..\src\VoxAgents.Tools.FileSystem\VoxAgents.Tools.FileSystem.csproj" />
+    <ProjectReference Include="..\..\src\VoxAgents.Tools.PowerBuilder\VoxAgents.Tools.PowerBuilder.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+</Project>

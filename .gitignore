@@ -1,0 +1,60 @@
+# ---- .NET ----
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+*.user
+*.suo
+*.userprefs
+*.cache
+*.dll
+*.pdb
+.vs/
+.vscode/
+.idea/
+artifacts/
+TestResults/
+coverage*.json
+coverage*.xml
+*.received.*
+
+# ---- Segredos (ADR-008) ----
+# Credenciais vivem em dotnet user-secrets ou variaveis de ambiente.
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.*.Local.json
+secrets.json
+*.pfx
+*.key
+*.pem
+
+# ---- Workspaces de codigo analisado (ADR-009) ----
+# Fontes de clientes NUNCA entram no versionamento do VoxAgents.
+workspaces/
+/knowledge/index/
+
+# ---- PowerBuilder (ADR-007) ----
+# Binarios de PB nunca sao versionados aqui.
+*.pbl
+*.pbd
+*.pbr
+*.exe.manifest
+
+# ---- Node / Angular (Sprint 05) ----
+node_modules/
+frontend/dist/
+frontend/.angular/
+npm-debug.log*
+
+# ---- Sistema operacional ----
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Logs de execucao local do Worker
+worker.log
+worker.err.log

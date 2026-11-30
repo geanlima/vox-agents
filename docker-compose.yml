@@ -1,0 +1,35 @@
+# VoxAgents - infraestrutura local de desenvolvimento.
+# ADR-003: PostgreSQL 18 via imagem pgvector/pgvector (sem MSVC na maquina,
+# compilar a extensao nativamente no Windows nao e viavel).
+# Porta 5433 no host para nao colidir com uma eventual instalacao nativa.
+
+services:
+  db:
+    image: pgvector/pgvector:pg18
+    container_name: voxagents-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-voxagents}
+      POSTGRES_USER: ${POSTGRES_USER:-voxagents}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD obrigatorio - defina no arquivo .env}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+      TZ: America/Sao_Paulo
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # PostgreSQL 18+: a imagem oficial espera UM mount em /var/lib/postgresql e
+      # grava os dados em subdiretorio por versao major (.../18/docker). Montar em
+      # /var/lib/postgresql/data, convencao das versoes <= 17, faz o container
+      # entrar em loop de reinicializacao.
+      - voxagents-pgdata:/var/lib/postgresql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-voxagents} -d ${POSTGRES_DB:-voxagents}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  voxagents-pgdata:
+    name: voxagents-pgdata

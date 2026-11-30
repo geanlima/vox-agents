@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\VoxAgents.Application\VoxAgents.Application.csproj" />
+    <ProjectReference Include="..\VoxAgents.Domain\VoxAgents.Domain.csproj" />
+    <ProjectReference Include="..\VoxAgents.Tools.FileSystem\VoxAgents.Tools.FileSystem.csproj" />
+  </ItemGroup>
+
+</Project>

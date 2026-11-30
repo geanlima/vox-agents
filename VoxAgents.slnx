@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VoxAgents.AgentEngine/VoxAgents.AgentEngine.csproj" />
+    <Project Path="src/VoxAgents.Api/VoxAgents.Api.csproj" />
+    <Project Path="src/VoxAgents.Application/VoxAgents.Application.csproj" />
+    <Project Path="src/VoxAgents.Domain/VoxAgents.Domain.csproj" />
+    <Project Path="src/VoxAgents.Infrastructure/VoxAgents.Infrastructure.csproj" />
+    <Project Path="src/VoxAgents.Tools.FileSystem/VoxAgents.Tools.FileSystem.csproj" />
+    <Project Path="src/VoxAgents.Tools.PowerBuilder/VoxAgents.Tools.PowerBuilder.csproj" />
+    <Project Path="src/VoxAgents.Worker/VoxAgents.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VoxAgents.IntegrationTests/VoxAgents.IntegrationTests.csproj" />
+    <Project Path="tests/VoxAgents.UnitTests/VoxAgents.UnitTests.csproj" />
+  </Folder>
+</Solution>

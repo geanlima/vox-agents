@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\VoxAgents.Domain\VoxAgents.Domain.csproj" />
+    <ProjectReference Include="..\VoxAgents.Application\VoxAgents.Application.csproj" />
+    <ProjectReference Include="..\VoxAgents.Tools.FileSystem\VoxAgents.Tools.FileSystem.csproj" />
+    <ProjectReference Include="..\VoxAgents.Tools.PowerBuilder\VoxAgents.Tools.PowerBuilder.csproj" />
+    <ProjectReference Include="..\VoxAgents.AgentEngine\VoxAgents.AgentEngine.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Anthropic" />
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A tabela de precos e o registro de provedores sao detalhes de
+         infraestrutura, mas precisam de teste direto: preco errado produz
+         orcamento errado, em silencio. -->
+    <InternalsVisibleTo Include="VoxAgents.IntegrationTests" />
+  </ItemGroup>
+
+</Project>
